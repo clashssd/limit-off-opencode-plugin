@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limit Off OpenCode</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.png" alt="" class="logo">Limit Off <span>OpenCode</span></div>
+  <div class="tabs">
+    <button class="tab on" data-pg="conn">Подключение</button>
+    <button class="tab" data-pg="cfg">Настройка</button>
+    <button class="tab" data-pg="log">Логи</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ ПОДКЛЮЧЕНИЕ ============ -->
+  <section id="pg-conn" class="pg on">
+    <div class="tports" id="tpRow">
+      <button class="tp on" data-tp="warp">WARP</button>
+      <button class="tp" data-tp="wg">WireGuard</button>
+      <button class="tp" data-tp="ovpn">OpenVPN</button>
+      <button class="tp" data-tp="proxy">Прокси</button>
+    </div>
+    <div class="stage">
+      <button id="bigBtn" class="big" title="включить / выключить обход">
+        <span class="big-ico">◉</span>
+      </button>
+      <div class="verdict" id="verdict">выключено</div>
+      <div class="sub" id="connSub">нажми — WARP поднимется, и OpenCode пойдёт через него</div>
+      <div class="progress" id="prog" hidden>поднимаю WARP, прокси и проверяю модель… это секунды</div>
+    </div>
+    <div class="card">
+      <div class="kv"><span>WARP</span><b id="stWarp">—</b></div>
+      <div class="kv"><span>выходной IP</span><b id="stIp">—</b></div>
+      <div class="kv"><span>сервер / прокси</span><b id="stTun">—</b></div>
+      <div class="kv"><span>модели</span><b id="stModels">—</b></div>
+      <div class="kv"><span>проверка</span><b id="stProbe">—</b></div>
+      <div class="kv"><span>429 → автосмена</span><b id="stWatch">—</b></div>
+      <div class="row">
+        <button class="btn" id="btnSwap">сменить IP</button>
+        <button class="btn" id="btnBest">быстрый IP</button>
+        <button class="btn" id="btnProbe">проверить</button>
+      </div>
+      <pre id="connMsg" class="msg" hidden></pre>
+      <p class="hint">туннель действует только на OpenCode: WARP и прокси — без системных маршрутов (прокси-env), WireGuard/OpenVPN — маршруты /32 только на серверы OpenCode. OpenCode подхватит прокси-env после своего перезапуска.</p>
+    </div>
+  </section>
+
+  <!-- ============ НАСТРОЙКА ============ -->
+  <section id="pg-cfg" class="pg">
+    <div class="card">
+      <div class="eyebrow">модели, чьи лимиты снимаем</div>
+      <textarea id="modelsIn" class="ctl area" rows="4" placeholder="по одной на строку, напр.
+opencode/deepseek-v4.1-flash-free
+opencode/flint-v1.1-free"></textarea>
+      <p class="hint">пробник прогоняет каждую модель; лимит снят = хотя бы одна ответила. при 429 IP ротируется до тех пор, пока модель снова не отвечает.</p>
+    </div>
+    <div class="card">
+      <div class="eyebrow">транспорт</div>
+      <div class="kv"><span>используемый</span><b id="stTransport">WARP</b></div>
+      <p class="hint">транспорт выбирается кнопками на «Подключение». WARP — секунды, без прав. WireGuard / OpenVPN — пулы серверов (нужны права админа при первом запуске). Прокси — твой собственный (socks5/http).</p>
+    </div>
+    <div class="card">
+      <div class="eyebrow">WireGuard-пул (файлы .conf)</div>
+      <input id="wgDirIn" class="ctl" placeholder="C:\...\ru_configs">
+      <p class="hint">папка с .conf-конфигами. Маршруты /32 будут только на серверы OpenCode — всё остальное останется на домашнем канале.</p>
+    </div>
+    <div class="card">
+      <div class="eyebrow">OpenVPN-пул (файлы .ovpn)</div>
+      <input id="ovpnDirIn" class="ctl" placeholder="C:\...\configs">
+      <div class="row">
+        <input id="ovpnUserIn" class="ctl" placeholder="логин">
+        <input id="ovpnPassIn" class="ctl" type="password" placeholder="пароль">
+      </div>
+      <p class="hint">если .ovpn требует auth-user-pass — укажи логин/пароль, подставим автоматически.</p>
+    </div>
+    <div class="card">
+      <div class="eyebrow">свой прокси</div>
+      <input id="proxyUrlIn" class="ctl" placeholder="socks5://user:pass@host:1080 или http://host:8080">
+      <p class="hint">любые популярные схемы: socks5 / socks5h / http / https. OpenCode пойдёт через него; ротации нет — один адрес, если IP в лимите, нужен другой прокси.</p>
+    </div>
+    <div class="card">
+      <div class="eyebrow">WARP</div>
+      <div class="kv"><span>клиент</span><b id="warpSt">—</b></div>
+      <div class="row">
+        <button class="btn primary" id="btnWarpInstall">Установить WARP</button>
+        <button class="btn" id="btnCfgSave">Сохранить</button>
+      </div>
+      <pre id="cfgOut" class="msg" hidden></pre>
+      <p class="hint">WARP = Cloudflare WARP (1.1.1.1). Без него обход не работает: жми «Установить WARP».</p>
+    </div>
+  </section>
+
+  <!-- ============ ЛОГИ ============ -->
+  <section id="pg-log" class="pg">
+    <div class="row">
+      <button class="btn" id="btnLogCopy">копировать</button>
+      <button class="btn" id="btnLogClear">очистить</button>
+    </div>
+    <pre id="logPre" class="log"></pre>
+  </section>
+</main>
+<script src="hub-shim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

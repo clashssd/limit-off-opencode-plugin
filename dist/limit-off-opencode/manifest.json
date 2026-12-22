@@ -1,0 +1,11 @@
+{
+  "id": "limit-off-opencode",
+  "name": "Limit Off OpenCode",
+  "version": "1.0.0",
+  "platform": ["windows"],
+  "type": "utility",
+  "runtime": "custom",
+  "entry": "bin\\limit-off-opencode.exe",
+  "ui": "ui/index.html",
+  "deps": []
+}
